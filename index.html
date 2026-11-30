@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kairos · Η πόλη ως μουσική</title>
+  <meta name="description" content="Ο τρέχων καιρός μιας πόλης γίνεται ζωντανή, ατελείωτη ambient μουσική." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23142046'/%3E%3Ccircle cx='22' cy='10' r='4' fill='%23ffd98a'/%3E%3Cpath d='M4 28V18h5v-5h5v15M16 28V15h5v13M23 28V20h5v8' fill='%23e8ecff'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=GFS+Didot&family=Commissioner:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <canvas id="sky" aria-hidden="true"></canvas>
+
+  <div class="hud">
+    <header class="top">
+      <div class="brand">
+        <h1>Kairos</h1>
+        <p class="tagline">Η πόλη ως μουσική: ο καιρός της, παιγμένος ζωντανά</p>
+      </div>
+
+      <form id="search" class="search" role="search" autocomplete="off">
+        <label class="visually-hidden" for="q">Αναζήτηση πόλης</label>
+        <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>
+        <input id="q" type="search" placeholder="Γράψε μια πόλη…" aria-controls="results" aria-expanded="false" />
+        <ul id="results" class="results" role="listbox" hidden></ul>
+      </form>
+    </header>
+
+    <nav id="presets" class="presets" aria-label="Αγαπημένες πόλεις"></nav>
+
+    <section class="city" aria-live="polite">
+      <div class="city-title">
+        <h2 id="cityName">Φόρτωση…</h2>
+        <button id="fav" class="fav" type="button" aria-pressed="false" hidden>☆</button>
+      </div>
+      <p id="cityMeta" class="meta"></p>
+      <p id="status" class="status" role="status"></p>
+    </section>
+
+    <aside class="side">
+    <section class="panel mapping-panel" aria-labelledby="mapTitle">
+      <h3 id="mapTitle">Τι ακούς</h3>
+      <ul id="mapping" class="mapping"></ul>
+    </section>
+
+    <section id="custom" class="panel custom" hidden aria-labelledby="customTitle">
+      <h3 id="customTitle">Φτιάξε δικό σου καιρό</h3>
+      <div class="sliders">
+        <label>Θερμοκρασία <output id="o-temp"></output><input id="c-temp" type="range" min="-15" max="40" step="1" value="18" /></label>
+        <label>Άνεμος <output id="o-wind"></output><input id="c-wind" type="range" min="0" max="80" step="1" value="12" /></label>
+        <label>Υγρασία <output id="o-humidity"></output><input id="c-humidity" type="range" min="0" max="100" step="1" value="60" /></label>
+        <label>Νέφωση <output id="o-cloud"></output><input id="c-cloud" type="range" min="0" max="100" step="1" value="30" /></label>
+        <label>Υετός <output id="o-precip"></output><input id="c-precip" type="range" min="0" max="5" step="0.1" value="0" /></label>
+      </div>
+      <div class="toggles">
+        <label class="check"><input id="c-snow" type="checkbox" /> Χιόνι αντί για βροχή</label>
+        <label class="check"><input id="c-night" type="checkbox" /> Νύχτα</label>
+      </div>
+    </section>
+    </aside>
+
+    <footer class="controls">
+      <button id="play" class="play" type="button" aria-pressed="false">
+        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" /></svg>
+        <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" /></svg>
+        <span id="playLabel">Άκου την πόλη</span>
+      </button>
+      <label class="volume">
+        <span>Ένταση</span>
+        <input id="vol" type="range" min="0" max="1" step="0.01" value="0.8" />
+      </label>
+      <label class="volume">
+        <span>Ατμόσφαιρα</span>
+        <input id="amb" type="range" min="0" max="1" step="0.01" value="0.5" aria-describedby="ambHint" />
+        <span id="ambHint" class="visually-hidden">Πόσο ακούγονται άνεμος και βροχή</span>
+      </label>
+      <button id="customToggle" class="ghost" type="button" aria-expanded="false" aria-controls="custom">Δικός σου καιρός</button>
+      <p class="credit">Καιρός: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></p>
+    </footer>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

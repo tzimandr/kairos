@@ -1,0 +1,210 @@
+/*
+  Οπτική ιδέα: ο ουρανός και η πόλη γεμίζουν όλη την οθόνη (canvas),
+  και τα στοιχεία ελέγχου «επιπλέουν» από πάνω σαν σκούρο γυαλί.
+  Τίτλος σε GFS Didot (ελληνική γραμματοσειρά), κείμενο σε Commissioner.
+*/
+:root {
+  --ink: #f4f6ff;
+  --muted: rgb(244 246 255 / 0.72);
+  --glass: rgb(10 14 30 / 0.46);
+  --glass-strong: rgb(10 14 30 / 0.72);
+  --line: rgb(255 255 255 / 0.16);
+  --accent: #ffd98a;
+  --radius: 16px;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; min-width: 0; }
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  color: var(--ink);
+  font: 16px/1.5 Commissioner, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  background: #0b1026;
+  overflow-x: clip;
+}
+
+#sky { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+.hud {
+  position: relative;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 360px);
+  grid-template-rows: auto auto 1fr auto;
+  grid-template-areas:
+    'top top'
+    'presets presets'
+    'city side'
+    'controls controls';
+  gap: 18px 28px;
+  padding: clamp(16px, 3vw, 36px);
+}
+
+.top { grid-area: top; display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: flex-start; }
+
+h1 {
+  margin: 0;
+  font: 400 clamp(30px, 4.4vw, 50px)/1.05 'GFS Didot', Georgia, serif;
+  text-shadow: 0 2px 18px rgb(0 0 0 / 0.35);
+  text-wrap: balance;
+}
+.tagline { margin: 6px 0 0; color: var(--muted); text-shadow: 0 1px 8px rgb(0 0 0 / 0.4); }
+
+/* Αναζήτηση */
+.search { position: relative; width: min(100%, 340px); }
+.search input {
+  width: 100%;
+  height: 46px;
+  padding: 0 16px 0 42px;
+  font: inherit;
+  color: var(--ink);
+  background: var(--glass);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.search input::placeholder { color: var(--muted); }
+.search-icon { position: absolute; left: 15px; top: 13px; width: 20px; height: 20px; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; pointer-events: none; }
+.results {
+  position: absolute; z-index: 5; top: 52px; left: 0; right: 0;
+  margin: 0; padding: 6px; list-style: none;
+  background: var(--glass-strong); border: 1px solid var(--line); border-radius: var(--radius);
+  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+}
+.results li { padding: 10px 12px; border-radius: 10px; cursor: pointer; }
+.results li small { color: var(--muted); display: block; font-size: 13px; }
+.results li:hover, .results li[aria-selected='true'] { background: rgb(255 255 255 / 0.12); }
+.results .empty { cursor: default; color: var(--muted); }
+
+/* Γρήγορη επιλογή */
+.presets { grid-area: presets; display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  min-height: 40px; padding: 0 16px;
+  font: 500 15px/1 Commissioner, system-ui, sans-serif;
+  color: var(--ink); background: var(--glass);
+  border: 1px solid var(--line); border-radius: 999px; cursor: pointer;
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  transition: background 0.2s;
+}
+.chip:hover { background: rgb(255 255 255 / 0.18); }
+.chip-tool { background: transparent; border-style: dashed; color: var(--muted); }
+.chip-tool[aria-pressed='true'] { background: var(--accent); color: #121a3a; border: 1px solid var(--accent); }
+.chip-edit { display: inline-flex; align-items: center; gap: 2px; padding: 0 4px; cursor: default; border-color: rgb(255 217 138 / 0.6); }
+.chip-name { padding: 0 6px; }
+.mini {
+  width: 32px; height: 32px; padding: 0;
+  font: 500 18px/1 Commissioner, system-ui, sans-serif;
+  color: var(--ink); background: transparent; border: 0; border-radius: 50%; cursor: pointer;
+}
+.mini:hover:not(:disabled) { background: rgb(255 255 255 / 0.16); }
+.mini:disabled { opacity: 0.25; cursor: default; }
+.hint { align-self: center; font-size: 15px; color: var(--muted); text-shadow: 0 1px 8px rgb(0 0 0 / 0.5); }
+
+.city-title { display: flex; align-items: center; gap: 14px; }
+.fav {
+  flex: none; width: 48px; height: 48px;
+  font-size: 24px; line-height: 1; color: var(--ink);
+  background: var(--glass); border: 1px solid var(--line); border-radius: 50%; cursor: pointer;
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+}
+.fav[aria-pressed='true'] { color: var(--accent); border-color: var(--accent); }
+.fav:disabled { opacity: 0.4; cursor: not-allowed; }
+.chip[aria-pressed='true'] { background: var(--ink); color: #121a3a; border-color: var(--ink); }
+
+/* Πόλη */
+.city { grid-area: city; align-self: end; padding-bottom: 8px; }
+.city h2 {
+  margin: 0;
+  font: 400 clamp(44px, 8vw, 96px)/1 'GFS Didot', Georgia, serif;
+  text-shadow: 0 3px 30px rgb(0 0 0 / 0.4);
+  text-wrap: balance;
+}
+.meta { margin: 8px 0 0; font-size: 17px; color: var(--ink); text-shadow: 0 1px 10px rgb(0 0 0 / 0.5); }
+.status { margin: 6px 0 0; min-height: 1.5em; color: var(--accent); font-size: 15px; text-shadow: 0 1px 8px rgb(0 0 0 / 0.6); }
+
+/* Πάνελ */
+.panel {
+  background: var(--glass); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px 20px;
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+}
+.panel h3 { margin: 0 0 10px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.side { grid-area: side; align-self: end; display: flex; flex-direction: column; gap: 14px; }
+
+.mapping { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.mapping li {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px;
+  padding: 8px 0; border-top: 1px solid var(--line);
+}
+.mapping li:first-child { border-top: 0; }
+.mapping .k { font-weight: 500; }
+.mapping .v { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mapping .e { grid-column: 1 / -1; color: var(--accent); font-size: 14px; }
+.mapping .e::before { content: '→ '; color: var(--muted); }
+
+/* Δικός σου καιρός */
+.sliders { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; }
+.sliders label { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; font-size: 15px; }
+.sliders output { color: var(--accent); font-variant-numeric: tabular-nums; }
+.sliders input { grid-column: 1 / -1; }
+.toggles { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 12px; }
+.check { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+.check input { width: 20px; height: 20px; accent-color: var(--accent); }
+
+input[type='range'] { width: 100%; height: 28px; accent-color: var(--accent); cursor: pointer; }
+
+/* Χειριστήρια */
+.controls { grid-area: controls; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+.play {
+  display: inline-flex; align-items: center; gap: 10px;
+  min-height: 54px; padding: 0 26px 0 20px;
+  font: 600 17px/1 Commissioner, system-ui, sans-serif;
+  color: #121a3a; background: var(--accent);
+  border: 0; border-radius: 999px; cursor: pointer;
+  box-shadow: 0 8px 30px rgb(0 0 0 / 0.3);
+  transition: transform 0.15s;
+}
+.play:hover { transform: translateY(-1px); }
+.play svg { width: 22px; height: 22px; fill: currentColor; }
+.play .i-pause, .play[aria-pressed='true'] .i-play { display: none; }
+.play[aria-pressed='true'] .i-pause { display: block; }
+.volume {
+  display: flex; align-items: center; gap: 10px; min-height: 44px;
+  padding: 0 16px; background: var(--glass); border: 1px solid var(--line); border-radius: 999px;
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+}
+.volume input { width: 130px; }
+.ghost {
+  min-height: 44px; padding: 0 18px;
+  font: 500 15px/1 Commissioner, system-ui, sans-serif;
+  color: var(--ink); background: transparent;
+  border: 1px solid rgb(255 255 255 / 0.45); border-radius: 999px; cursor: pointer;
+}
+.ghost[aria-expanded='true'] { background: var(--ink); color: #121a3a; }
+.credit { margin: 0 0 0 auto; font-size: 13px; color: var(--muted); }
+.credit a { color: var(--ink); }
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Στενές οθόνες: όλα σε μία στήλη */
+@media (max-width: 760px) {
+  .hud {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'top' 'presets' 'city' 'controls' 'side';
+    grid-template-rows: auto;
+  }
+  .city { padding-top: 22vh; }
+  .credit { margin-left: 0; width: 100%; }
+  .search { width: 100%; }
+  .sliders { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
