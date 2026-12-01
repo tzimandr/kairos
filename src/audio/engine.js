@@ -26,7 +26,7 @@ export class Engine {
     this.ctx = null;
     this.params = null;
     this.volume = 0.8;
-    this.ambience = 0.5;
+    this.ambience = 0.35;
     this.running = false;
     this.listeners = new Set();
     this.step = 0;
@@ -92,9 +92,8 @@ export class Engine {
     this.filter.frequency.setTargetAtTime(p.cutoff, now, 1.5);
     this.dry.gain.setTargetAtTime(1 - p.reverbMix * 0.5, now, 1);
     this.wet.gain.setTargetAtTime(p.reverbMix * 1.4, now, 1);
-    if (Math.abs(p.reverbDecay - this.currentDecay) > 0.4) {
-      this.convolver.buffer = this.#impulse(p.reverbDecay);
-      this.currentDecay = p.reverbDecay;
+    if (Math.abs(p.reverbDecay - this.currentDecay) > 0.6) {
+      this.#setReverb(p.reverbDecay);
     }
     this.delay.delayTime.setTargetAtTime((60 / p.bpm) * 0.75, now, 0.5);
 
@@ -114,12 +113,15 @@ export class Engine {
   // ---------- κατασκευή γράφου ----------
 
   #build() {
-    const ctx = (this.ctx = new AudioContext());
+    // latencyHint 'playback': μεγαλύτερο buffer, ώστε ο ήχος να μη «σπάει» (τριξίματα)
+    // όταν ο υπολογιστής είναι απασχολημένος. Η μικρή καθυστέρηση δεν πειράζει σε ambient μουσική.
+    const ctx = (this.ctx = new AudioContext({ latencyHint: 'playback' }));
 
     this.master = ctx.createGain();
     this.master.gain.value = 0;
     const comp = ctx.createDynamicsCompressor();
-    comp.threshold.value = -20;
+    comp.threshold.value = -18;
+    comp.knee.value = 12;
     comp.ratio.value = 3;
     comp.attack.value = 0.02;
     comp.release.value = 0.3;
@@ -141,14 +143,18 @@ export class Engine {
 
     this.dry = ctx.createGain();
     this.wet = ctx.createGain();
-    this.convolver = ctx.createConvolver();
+    // Είσοδος του reverb: εδώ στέλνουν ήχο η μουσική και τα εφέ. Ο ίδιος ο convolver
+    // αλλάζει όταν αλλάζει η υγρασία (βλ. #setReverb), με ομαλή μετάβαση.
+    this.reverbIn = ctx.createGain();
     this.filter.connect(this.dry).connect(this.master);
-    this.filter.connect(this.convolver);
+    this.filter.connect(this.reverbIn);
     const damping = ctx.createBiquadFilter();
     damping.type = 'lowpass';
     damping.frequency.value = 2600;
     damping.Q.value = 0.5;
-    this.convolver.connect(damping).connect(this.wet).connect(this.master);
+    damping.connect(this.wet).connect(this.master);
+    this.reverbOut = damping;
+    this.reverbSlot = null;
 
     // Μελωδία με delay ανάδρασης
     this.melodyBus = ctx.createGain();
@@ -172,29 +178,51 @@ export class Engine {
     this.fxBus.connect(this.master);
     const fxSend = ctx.createGain();
     fxSend.gain.value = 0.12;
-    this.fxBus.connect(fxSend).connect(this.convolver);
+    this.fxBus.connect(fxSend).connect(this.reverbIn);
 
-    // Λευκός θόρυβος για βροχή και άνεμο
-    const len = ctx.sampleRate * 2;
-    this.noise = ctx.createBuffer(1, len, ctx.sampleRate);
-    const data = this.noise.getChannelData(0);
-    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    // Θόρυβοι για άνεμο και βροχή. Ο «καφέ» θόρυβος έχει ενέργεια κυρίως στα μπάσα:
+    // ακούγεται σαν βουητό ανέμου και όχι σαν «χιόνια» τηλεόρασης (λευκός θόρυβος).
+    this.brown = this.#noiseBuffer('brown');
+    this.pink = this.#noiseBuffer('pink');
 
     // Ριπές ανέμου: συνεχής θόρυβος μέσα από bandpass που «περιπλανιέται»
     const gustSrc = ctx.createBufferSource();
-    gustSrc.buffer = this.noise;
+    gustSrc.buffer = this.brown;
     gustSrc.loop = true;
     this.gustFilter = ctx.createBiquadFilter();
     this.gustFilter.type = 'bandpass';
-    this.gustFilter.Q.value = 1.4;
+    this.gustFilter.Q.value = 0.8;
     this.gustFilter.frequency.value = 600;
     this.gustGain = ctx.createGain();
     this.gustGain.gain.value = 0;
     const gustSoft = ctx.createBiquadFilter();
     gustSoft.type = 'lowpass';
-    gustSoft.frequency.value = 900;
+    gustSoft.frequency.value = 700;
     gustSrc.connect(this.gustFilter).connect(gustSoft).connect(this.gustGain).connect(this.fxBus);
     gustSrc.start();
+
+    // Βροχή στο βάθος: απαλό, φιλτραρισμένο «σσσ», ανάλογο της έντασης της βροχής
+    const rainSrc = ctx.createBufferSource();
+    rainSrc.buffer = this.pink;
+    rainSrc.loop = true;
+    // δύο φίλτρα στη σειρά: κόβουν απότομα ό,τι είναι πάνω από ~800 Hz, ώστε να μη «σφυρίζει»
+    const rainTone = ctx.createBiquadFilter();
+    rainTone.type = 'lowpass';
+    rainTone.frequency.value = 800;
+    const rainTone2 = ctx.createBiquadFilter();
+    rainTone2.type = 'lowpass';
+    rainTone2.frequency.value = 800;
+    this.rainBed = ctx.createGain();
+    this.rainBed.gain.value = 0;
+    rainSrc.connect(rainTone).connect(rainTone2).connect(this.rainBed).connect(this.fxBus);
+    rainSrc.start();
+
+    // Κοινό φίλτρο για όλα τα pad (ένα αντί για ένα ανά ταλαντωτή: λιγότερη επεξεργασία)
+    this.padBus = ctx.createGain();
+    const padTone = ctx.createBiquadFilter();
+    padTone.type = 'lowpass';
+    padTone.frequency.value = 950;
+    this.padBus.connect(padTone).connect(this.bus);
 
     // Drone
     this.droneGain = ctx.createGain();
@@ -211,11 +239,66 @@ export class Engine {
       return o;
     });
 
+    this.#setReverb(this.params ? this.params.reverbDecay : 4);
     if (this.params) this.update(this.params);
   }
 
+  /** Νέος reverb με crossfade: ο παλιός σβήνει σταδιακά, ο νέος ανεβαίνει. */
+  #setReverb(seconds) {
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const conv = ctx.createConvolver();
+    conv.buffer = this.#impulse(seconds);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(1, now + 1.5);
+    this.reverbIn.connect(conv);
+    conv.connect(gain).connect(this.reverbOut);
+
+    const old = this.reverbSlot;
+    if (old) {
+      old.gain.gain.cancelScheduledValues(now);
+      old.gain.gain.setValueAtTime(old.gain.gain.value, now);
+      old.gain.gain.linearRampToValueAtTime(0, now + 1.5);
+      setTimeout(() => {
+        this.reverbIn.disconnect(old.conv);
+        old.gain.disconnect();
+      }, 2000);
+    }
+    this.reverbSlot = { conv, gain };
+    this.currentDecay = seconds;
+  }
+
+  #noiseBuffer(kind) {
+    const ctx = this.ctx;
+    const len = ctx.sampleRate * 4;
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    let last = 0, b0 = 0, b1 = 0, b2 = 0;
+    for (let i = 0; i < len; i++) {
+      const w = Math.random() * 2 - 1;
+      if (kind === 'brown') {
+        last = (last + 0.02 * w) / 1.02;
+        d[i] = last * 3.5;
+      } else {
+        // ροζ θόρυβος (απλοποιημένο φίλτρο Paul Kellet)
+        b0 = 0.99765 * b0 + w * 0.099046;
+        b1 = 0.963 * b1 + w * 0.2965164;
+        b2 = 0.57 * b2 + w * 1.0526913;
+        d[i] = (b0 + b1 + b2 + w * 0.1848) * 0.11;
+      }
+    }
+    // σύντομο fade στις άκρες, ώστε το loop να μην κάνει «κλικ»
+    const fade = Math.floor(ctx.sampleRate * 0.05);
+    for (let i = 0; i < fade; i++) {
+      d[i] *= i / fade;
+      d[len - 1 - i] *= i / fade;
+    }
+    return buf;
+  }
+
   #gainFor(v) {
-    return v * v * 0.9;
+    return v * v * 0.75;
   }
 
   #impulse(seconds) {
@@ -224,7 +307,15 @@ export class Engine {
     const buf = ctx.createBuffer(2, len, ctx.sampleRate);
     for (let ch = 0; ch < 2; ch++) {
       const d = buf.getChannelData(ch);
-      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 2.6;
+      let lp = 0;
+      for (let i = 0; i < len; i++) {
+        const x = i / len;
+        // φίλτρο που «κλείνει» με τον χρόνο: η ουρά γίνεται όλο και πιο σκοτεινή, χωρίς κόκκους
+        const k = 0.6 - 0.5 * x;
+        lp += k * ((Math.random() * 2 - 1) - lp);
+        const attack = Math.min(1, i / (ctx.sampleRate * 0.01));
+        d[i] = lp * (1 - x) ** 2.6 * attack;
+      }
     }
     return buf;
   }
@@ -271,7 +362,8 @@ export class Engine {
     const accent = inBar % 2 === 0 ? 1 : 0.55;
     if (Math.random() < p.density * accent) this.#melody(t, stepDur, inBar);
 
-    // Βροχή
+    // Βροχή: απαλή βάση + μεμονωμένες σταγόνες
+    if (inBar === 0) this.rainBed.gain.setTargetAtTime(p.rain * 0.12, t, 1.5);
     for (let k = 0; k < 4; k++) {
       if (Math.random() < p.rain * 0.35) this.#drop(t + Math.random() * stepDur, p.rain);
     }
@@ -329,8 +421,7 @@ export class Engine {
           freq, t, dur, detune, attack, release: 3,
           type: p.night ? 'triangle' : 'sawtooth',
           gain: p.night ? 0.05 : 0.028,
-          lowpass: 950,
-          dest: this.bus,
+          dest: this.padBus,
         });
       }
     }
@@ -366,23 +457,25 @@ export class Engine {
   }
 
   #drop(t, intensity) {
+    // Ο ήχος σταγόνας στο νερό είναι ένας καθαρός τόνος που ανεβαίνει απότομα.
+    // Έτσι οι σταγόνες ακούγονται σαν «πλιπ» και όχι σαν τρίξιμο.
     const ctx = this.ctx;
-    const src = ctx.createBufferSource();
-    src.buffer = this.noise;
-    const f = ctx.createBiquadFilter();
-    f.type = 'bandpass';
-    f.frequency.value = rand(900, 3200);
-    f.Q.value = rand(6, 14);
+    const o = ctx.createOscillator();
+    o.type = 'sine';
+    const f0 = rand(700, 1600);
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.exponentialRampToValueAtTime(f0 * rand(1.5, 2.2), t + 0.05);
     const g = ctx.createGain();
-    const amp = rand(0.04, 0.14) * (0.6 + intensity * 0.4);
-    const len = rand(0.025, 0.07);
+    const amp = rand(0.015, 0.05) * (0.6 + intensity * 0.4);
     g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(amp, t + 0.002);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + len);
-    src.connect(f).connect(g).connect(this.fxBus);
-    src.start(t, Math.random() * 1.8, len + 0.02);
+    g.gain.linearRampToValueAtTime(amp, t + 0.008);
+    g.gain.setTargetAtTime(0, t + 0.01, 0.025);
+    o.connect(g).connect(this.fxBus);
+    o.start(t);
+    o.stop(t + 0.2);
     this.#emit({ type: 'drop' }, t);
   }
+
 
   #flake(t) {
     const p = this.params;

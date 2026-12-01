@@ -1,7 +1,7 @@
 // Πώς ο καιρός γίνεται μουσική. Όλες οι αντιστοιχίσεις είναι εδώ,
 // ώστε να τις αλλάζεις από ένα σημείο.
 
-import { t, locale } from './i18n.js';
+import { t, locale } from "./i18n.js";
 
 // Οι αρχαίοι ελληνικοί τρόποι, από τον πιο σκοτεινό στον πιο φωτεινό.
 // Τα ονόματά τους (και των νοτών) βρίσκονται στο i18n.js.
@@ -44,51 +44,70 @@ export function weatherToMusic(w) {
 
   // Υετός → σταγόνες ή χιονονιφάδες
   let kind = w.kind;
-  if (!kind && w.precip > 0) kind = 'rain';
+  if (!kind && w.precip > 0) kind = "rain";
   let amount = clamp(w.precip / 2.5, 0, 1);
   if (kind && amount < 0.25) amount = 0.25;
-  const rain = kind === 'rain' ? amount : 0;
-  const snow = kind === 'snow' ? amount : 0;
+  const rain = kind === "rain" ? amount : 0;
+  const snow = kind === "snow" ? amount : 0;
 
   const explain = [
     {
-      label: t('w.temp'),
-      measure: ['temp', round1(w.temp)],
-      effect: t('fx.mode', { mode: t('modes')[modeIndex], note: t('notes')[root % 12] }),
+      label: t("w.temp"),
+      measure: ["temp", round1(w.temp)],
+      effect: t("fx.mode", {
+        mode: t("modes")[modeIndex],
+        note: t("notes")[root % 12],
+      }),
     },
     {
-      label: t('w.wind'),
-      measure: ['wind', w.wind],
-      effect: t('fx.bpm', { bpm }) + (wind > 0.4 ? t('fx.gusts') : ''),
+      label: t("w.wind"),
+      measure: ["wind", w.wind],
+      effect: t("fx.bpm", { bpm }) + (wind > 0.4 ? t("fx.gusts") : ""),
     },
     {
-      label: t('w.humidity'),
-      measure: ['percent', Math.round(w.humidity)],
-      effect: t('fx.reverb', { sec: round1(reverbDecay).toLocaleString(locale()) }),
+      label: t("w.humidity"),
+      measure: ["percent", Math.round(w.humidity)],
+      effect: t("fx.reverb", {
+        sec: round1(reverbDecay).toLocaleString(locale()),
+      }),
     },
     {
-      label: t('w.cloud'),
-      measure: ['percent', Math.round(w.cloud)],
-      effect: t(cloud < 0.3 ? 'fx.bright' : cloud < 0.7 ? 'fx.half' : 'fx.dull'),
+      label: t("w.cloud"),
+      measure: ["percent", Math.round(w.cloud)],
+      effect: t(
+        cloud < 0.3 ? "fx.bright" : cloud < 0.7 ? "fx.half" : "fx.dull",
+      ),
     },
     {
-      label: t('w.precip'),
-      measure: ['precip', w.precip],
-      effect: t(kind === 'snow' ? 'fx.snow' : kind === 'rain' ? 'fx.rain' : 'fx.dry'),
+      label: t("w.precip"),
+      measure: ["precip", w.precip],
+      effect: t(
+        kind === "snow" ? "fx.snow" : kind === "rain" ? "fx.rain" : "fx.dry",
+      ),
     },
     {
-      label: t(night ? 'w.night' : 'w.day'),
-      value: night ? '☾' : '☀',
-      effect: t(night ? 'fx.night' : 'fx.day'),
+      label: t(night ? "w.night" : "w.day"),
+      value: night ? "☾" : "☀",
+      effect: t(night ? "fx.night" : "fx.day"),
     },
   ];
 
   return {
-    mode, root, bpm, density, gust,
-    reverbMix, reverbDecay, cutoff,
-    rain, snow, night,
+    mode,
+    root,
+    bpm,
+    density,
+    gust,
+    reverbMix,
+    reverbDecay,
+    cutoff,
+    rain,
+    snow,
+    night,
     // κανονικοποιημένες τιμές για τα οπτικά
-    temp, wind, cloud,
+    temp,
+    wind,
+    cloud,
     explain,
   };
 }
