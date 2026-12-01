@@ -52,27 +52,27 @@ export function weatherToMusic(w) {
   const explain = [
     {
       label: 'Θερμοκρασία',
-      value: `${round1(w.temp)}°C`,
+      measure: ['temp', round1(w.temp)],
       effect: `${mode.name} τρόπος σε ${NOTE_NAMES[root % 12]}`,
     },
     {
       label: 'Άνεμος',
-      value: `${Math.round(w.wind)} km/h`,
+      measure: ['wind', w.wind],
       effect: `${bpm} BPM${wind > 0.4 ? ', ριπές θορύβου' : ''}`,
     },
     {
       label: 'Υγρασία',
-      value: `${Math.round(w.humidity)}%`,
+      measure: ['percent', Math.round(w.humidity)],
       effect: `Αντήχηση ${round1(reverbDecay).toLocaleString('el-GR')} δευτ.`,
     },
     {
       label: 'Νέφωση',
-      value: `${Math.round(w.cloud)}%`,
+      measure: ['percent', Math.round(w.cloud)],
       effect: cloud < 0.3 ? 'Λαμπερός, ανοιχτός ήχος' : cloud < 0.7 ? 'Μισοσκότεινος ήχος' : 'Θαμπός, βελούδινος ήχος',
     },
     {
       label: 'Υετός',
-      value: `${round1(w.precip).toLocaleString('el-GR')} mm`,
+      measure: ['precip', w.precip],
       effect: kind === 'snow' ? 'Χιονονιφάδες στα ψηλά' : kind === 'rain' ? 'Σταγόνες στα κρουστά' : 'Χωρίς κρουστά',
     },
     {

@@ -68,12 +68,13 @@ export function setFavButton({ visible, active, full }) {
   b.setAttribute('aria-label', label);
 }
 
-export function renderMapping(explain) {
+/** format: συνάρτηση (type, value) → κείμενο στις μονάδες του χρήστη */
+export function renderMapping(explain, format) {
   $('mapping').replaceChildren(
     ...explain.map((row) =>
       el('li', {}, [
         el('span', { className: 'k', textContent: row.label }),
-        el('span', { className: 'v', textContent: row.value }),
+        el('span', { className: 'v', textContent: row.measure ? format(...row.measure) : row.value }),
         el('span', { className: 'e', textContent: row.effect }),
       ]),
     ),
@@ -174,4 +175,24 @@ export function setupSearch(search, onPick) {
   });
 
   input.addEventListener('blur', () => setTimeout(close, 120));
+}
+
+/** Επιλογείς μονάδων: μια ομάδα κουμπιών ανά μέγεθος. */
+export function renderUnitPicker(options, units, onChange) {
+  const box = $('unitPicker');
+  box.replaceChildren(
+    ...Object.entries(options).map(([type, group]) => {
+      const fs = el('fieldset', { className: 'seg' }, [el('legend', { textContent: group.label })]);
+      const row = el('div', { className: 'seg-row' });
+      for (const opt of group.options) {
+        const id = `u-${type}-${opt.id}`;
+        const input = el('input', { type: 'radio', name: `u-${type}`, id, value: opt.id, checked: units[type] === opt.id });
+        input.addEventListener('change', () => onChange(type, opt.id));
+        const label = el('label', { htmlFor: id, textContent: opt.label });
+        row.append(input, label);
+      }
+      fs.append(row);
+      return fs;
+    }),
+  );
 }

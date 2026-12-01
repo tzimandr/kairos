@@ -3,7 +3,8 @@ import { loadFavorites, saveFavorites, defaultFavorites, isFavorite, toggleFavor
 import { weatherToMusic } from './mapping.js';
 import { Engine } from './audio/engine.js';
 import { Visuals } from './visuals.js';
-import { $, renderFavorites, setFavButton, renderMapping, renderCity, setStatus, setPlaying, setupSearch } from './ui.js';
+import { $, renderFavorites, setFavButton, renderMapping, renderCity, setStatus, setPlaying, setupSearch, renderUnitPicker } from './ui.js';
+import { UNIT_OPTIONS, loadUnits, saveUnits, formatMeasure } from './units.js';
 
 const REFRESH_MS = 10 * 60 * 1000;
 const STORAGE_KEY = 'poli-mousiki:city';
@@ -18,6 +19,8 @@ const state = {
   custom: false,
   playing: false,
   favorites: loadFavorites(),
+  units: loadUnits(),
+  music: null,
   editing: false,
 };
 
@@ -72,7 +75,8 @@ function apply({ transition = false } = {}) {
   const music = weatherToMusic(w);
   engine.update(music, { transition });
   visuals.setMusic(music, seedFor(state.custom ? 'custom' : state.city.name));
-  renderMapping(music.explain);
+  state.music = music;
+  renderMapping(music.explain, fmt);
   renderHeader();
 }
 
@@ -128,12 +132,20 @@ function toggleCustom(force) {
   apply({ transition: state.playing });
 }
 
+const fmt = (type, value) => formatMeasure(type, value, state.units);
+
 function updateOutputs() {
-  const units = { temp: '°C', wind: ' km/h', humidity: '%', cloud: '%', precip: ' mm' };
-  for (const [k, u] of Object.entries(units)) {
-    const val = Number($(`c-${k}`).value);
-    $(`o-${k}`).textContent = `${val.toLocaleString('el-GR')}${u}`;
+  const types = { temp: 'temp', wind: 'wind', humidity: 'percent', cloud: 'percent', precip: 'precip' };
+  for (const [k, type] of Object.entries(types)) {
+    $(`o-${k}`).textContent = fmt(type, Number($(`c-${k}`).value));
   }
+}
+
+function setUnit(type, id) {
+  state.units = { ...state.units, [type]: id };
+  saveUnits(state.units);
+  updateOutputs();
+  if (state.music) renderMapping(state.music.explain, fmt);
 }
 
 // ---------- συμβάντα ----------
@@ -194,6 +206,7 @@ renderFavs();
 setupSearch(searchCities, selectCity);
 engine.setVolume(Number($('vol').value));
 engine.setAmbience(Number($('amb').value));
+renderUnitPicker(UNIT_OPTIONS, state.units, setUnit);
 updateOutputs();
 
 let start = state.favorites[0] || PRESETS[0];
