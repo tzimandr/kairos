@@ -1,13 +1,14 @@
-import { PRESETS, searchCities, getWeather, describeCode, localTime } from './weather.js';
+import { PRESETS, searchCities, getWeather, describeCode, localTime, cityName, cityCountry, withTranslations } from './weather.js';
+import { t, setLang, applyStatic } from './i18n.js';
 import { loadFavorites, saveFavorites, defaultFavorites, isFavorite, toggleFavorite, moveFavorite, cityKey, FAVORITES_MAX } from './favorites.js';
 import { weatherToMusic } from './mapping.js';
 import { Engine } from './audio/engine.js';
 import { Visuals } from './visuals.js';
-import { $, renderFavorites, setFavButton, renderMapping, renderCity, setStatus, setPlaying, setupSearch, renderUnitPicker } from './ui.js';
-import { UNIT_OPTIONS, loadUnits, saveUnits, formatMeasure } from './units.js';
+import { $, renderFavorites, setFavButton, renderMapping, renderCity, setStatus, setPlaying, setupSearch, renderUnitPicker, setupLangSwitch, markLang } from './ui.js';
+import { unitOptions, loadUnits, saveUnits, formatMeasure } from './units.js';
 
 const REFRESH_MS = 10 * 60 * 1000;
-const STORAGE_KEY = 'poli-mousiki:city';
+const STORAGE_KEY = 'poli-mousiki:city'; // παλιό όνομα κλειδιού, κρατιέται για συμβατότητα
 
 const engine = new Engine();
 const visuals = new Visuals($('sky'), () => engine.analyser);
@@ -22,7 +23,14 @@ const state = {
   units: loadUnits(),
   music: null,
   editing: false,
+  statusKey: null,
 };
+
+/** Μήνυμα κατάστασης από κλειδί μετάφρασης, ώστε να αλλάζει γλώσσα κι αυτό. */
+function status(key) {
+  state.statusKey = key;
+  setStatus(key ? t(key) : '');
+}
 
 function renderFavs() {
   renderFavorites(state.favorites, {
@@ -82,22 +90,22 @@ function apply({ transition = false } = {}) {
 
 function renderHeader() {
   if (state.custom) {
-    renderCity('Δικός σου καιρός', 'Κούνησε τα ρυθμιστικά και άκου την αλλαγή');
+    renderCity(t('custom.name'), t('custom.meta'));
     return;
   }
   const { city, weather } = state;
   if (!city || !weather) return;
-  const parts = [city.country, `${localTime(weather.utcOffset)} τοπική ώρα`, describeCode(weather.code)];
-  renderCity(city.name, parts.filter(Boolean).join(' · '));
+  const parts = [cityCountry(city), t('city.localTime', { time: localTime(weather.utcOffset) }), describeCode(weather.code)];
+  renderCity(cityName(city), parts.filter(Boolean).join(' · '));
 }
 
 async function selectCity(city) {
   state.city = city;
   renderFavs();
-  setStatus('Φέρνω τον καιρό…');
+  status('status.fetching');
   try {
     state.weather = await getWeather(city.lat, city.lon);
-    setStatus('');
+    status(null);
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(city));
     } catch {
@@ -107,8 +115,8 @@ async function selectCity(city) {
     apply({ transition: state.playing });
   } catch (err) {
     console.error(err);
-    setStatus('Δεν μπόρεσα να φέρω τον καιρό. Έλεγξε τη σύνδεση και δοκίμασε ξανά.');
-    renderCity(city.name, '');
+    status('status.error');
+    renderCity(cityName(city), '');
   }
 }
 
@@ -148,6 +156,23 @@ function setUnit(type, id) {
   if (state.music) renderMapping(state.music.explain, fmt);
 }
 
+/** Αλλαγή γλώσσας: ξαναγράφει όλα τα κείμενα χωρίς να διακόπτει τη μουσική. */
+function changeLang(lang) {
+  setLang(lang);
+  markLang();
+  applyStatic();
+  setPlaying(state.playing);
+  renderFavs();
+  renderUnitPicker(unitOptions(), state.units, setUnit);
+  updateOutputs();
+  if (state.custom ? true : state.weather) {
+    state.music = weatherToMusic(state.custom ? customWeather() : state.weather);
+    renderMapping(state.music.explain, fmt);
+  }
+  renderHeader();
+  status(state.statusKey);
+}
+
 // ---------- συμβάντα ----------
 
 $('play').addEventListener('click', async () => {
@@ -162,7 +187,7 @@ $('play').addEventListener('click', async () => {
     setPlaying(state.playing);
   } catch (err) {
     console.error(err);
-    setStatus('Ο browser δεν επέτρεψε την αναπαραγωγή ήχου.');
+    status('status.audio');
   }
 });
 
@@ -202,17 +227,20 @@ setInterval(renderHeader, 30 * 1000);
 
 // ---------- εκκίνηση ----------
 
+applyStatic();
+setupLangSwitch(changeLang);
+setPlaying(false);
 renderFavs();
 setupSearch(searchCities, selectCity);
 engine.setVolume(Number($('vol').value));
 engine.setAmbience(Number($('amb').value));
-renderUnitPicker(UNIT_OPTIONS, state.units, setUnit);
+renderUnitPicker(unitOptions(), state.units, setUnit);
 updateOutputs();
 
 let start = state.favorites[0] || PRESETS[0];
 try {
   const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-  if (saved && typeof saved.name === 'string' && Number.isFinite(saved.lat) && Number.isFinite(saved.lon)) start = saved;
+  if (saved && typeof saved.name === 'string' && Number.isFinite(saved.lat) && Number.isFinite(saved.lon)) start = withTranslations(saved);
 } catch {
   /* χρήση προεπιλογής */
 }

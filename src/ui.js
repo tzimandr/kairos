@@ -1,6 +1,9 @@
 // Απόδοση των στοιχείων της διεπαφής. Ό,τι έρχεται από το API μπαίνει
 // ως textContent, ποτέ ως HTML.
 
+import { t, getLang } from './i18n.js';
+import { cityName, cityCountry } from './weather.js';
+
 export const $ = (id) => document.getElementById(id);
 
 function el(tag, props = {}, children = []) {
@@ -21,35 +24,35 @@ export function renderFavorites(list, { currentKey, keyOf, editing, onPick, onRe
   const chips = list.map((city, i) => {
     const active = keyOf(city) === currentKey;
     if (!editing) {
-      const b = el('button', { type: 'button', className: 'chip', textContent: city.name, title: city.country || '' });
+      const b = el('button', { type: 'button', className: 'chip', textContent: cityName(city), title: cityCountry(city) });
       b.setAttribute('aria-pressed', String(active));
       b.addEventListener('click', () => onPick(city));
       return b;
     }
     const mini = (label, text, fn, disabled = false) => {
       const b = el('button', { type: 'button', className: 'mini', textContent: text, disabled });
-      b.setAttribute('aria-label', `${label}: ${city.name}`);
+      b.setAttribute('aria-label', `${label}: ${cityName(city)}`);
       b.addEventListener('click', fn);
       return b;
     };
     return el('span', { className: 'chip chip-edit' }, [
-      mini('Μετακίνηση αριστερά', '‹', () => onMove(i, -1), i === 0),
-      el('span', { className: 'chip-name', textContent: city.name }),
-      mini('Μετακίνηση δεξιά', '›', () => onMove(i, 1), i === list.length - 1),
-      mini('Αφαίρεση', '×', () => onRemove(city)),
+      mini(t('favs.left'), '‹', () => onMove(i, -1), i === 0),
+      el('span', { className: 'chip-name', textContent: cityName(city) }),
+      mini(t('favs.right'), '›', () => onMove(i, 1), i === list.length - 1),
+      mini(t('favs.remove'), '×', () => onRemove(city)),
     ]);
   });
 
   const tools = [];
   if (!list.length && !editing) {
-    tools.push(el('span', { className: 'hint', textContent: 'Πρόσθεσε πόλεις με το ☆ δίπλα στο όνομα της πόλης' }));
+    tools.push(el('span', { className: 'hint', textContent: t('favs.hint') }));
   }
-  const edit = el('button', { type: 'button', className: 'chip chip-tool', textContent: editing ? 'Τέλος' : 'Επεξεργασία' });
+  const edit = el('button', { type: 'button', className: 'chip chip-tool', textContent: t(editing ? 'favs.done' : 'favs.edit') });
   edit.setAttribute('aria-pressed', String(editing));
   edit.addEventListener('click', onToggleEdit);
   if (list.length || editing) tools.push(edit);
   if (editing) {
-    const reset = el('button', { type: 'button', className: 'chip chip-tool', textContent: 'Επαναφορά προεπιλογών' });
+    const reset = el('button', { type: 'button', className: 'chip chip-tool', textContent: t('favs.reset') });
     reset.addEventListener('click', onReset);
     tools.push(reset);
   }
@@ -63,7 +66,7 @@ export function setFavButton({ visible, active, full }) {
   b.setAttribute('aria-pressed', String(active));
   b.disabled = !active && full;
   b.textContent = active ? '★' : '☆';
-  const label = active ? 'Αφαίρεση από τις αγαπημένες' : full ? 'Η λίστα είναι γεμάτη' : 'Προσθήκη στις αγαπημένες';
+  const label = t(active ? 'fav.remove' : full ? 'fav.full' : 'fav.add');
   b.title = label;
   b.setAttribute('aria-label', label);
 }
@@ -93,7 +96,7 @@ export function setStatus(text) {
 export function setPlaying(on) {
   const b = $('play');
   b.setAttribute('aria-pressed', String(on));
-  $('playLabel').textContent = on ? 'Παύση' : 'Άκου την πόλη';
+  $('playLabel').textContent = t(on ? 'play.pause' : 'play.start');
 }
 
 /** Αναζήτηση με καθυστέρηση, λίστα αποτελεσμάτων και πλοήγηση με πλήκτρα. */
@@ -128,7 +131,7 @@ export function setupSearch(search, onPick) {
     items = results;
     active = results.length ? 0 : -1;
     if (!results.length) {
-      list.replaceChildren(el('li', { className: 'empty', textContent: 'Δεν βρέθηκε πόλη' }));
+      list.replaceChildren(el('li', { className: 'empty', textContent: t('search.empty') }));
     } else {
       list.replaceChildren(
         ...results.map((c, i) => {
@@ -195,4 +198,18 @@ export function renderUnitPicker(options, units, onChange) {
       return fs;
     }),
   );
+}
+
+/** Κουμπιά γλώσσας πάνω δεξιά. */
+export function setupLangSwitch(onChange) {
+  for (const b of document.querySelectorAll('.lang button')) {
+    b.addEventListener('click', () => onChange(b.dataset.lang));
+  }
+  markLang();
+}
+
+export function markLang() {
+  for (const b of document.querySelectorAll('.lang button')) {
+    b.setAttribute('aria-pressed', String(b.dataset.lang === getLang()));
+  }
 }

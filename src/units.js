@@ -1,34 +1,39 @@
 // Μονάδες μέτρησης. Ο καιρός και η μουσική δουλεύουν πάντα εσωτερικά σε
 // μετρικές μονάδες (°C, km/h, mm). Εδώ γίνεται μόνο η μετατροπή για εμφάνιση.
 
+import { t, locale } from './i18n.js';
+
 const KEY = 'kairos:units';
 
-export const UNIT_OPTIONS = {
-  temp: {
-    label: 'Θερμοκρασία',
-    options: [
-      { id: 'c', label: '°C' },
-      { id: 'f', label: '°F' },
-    ],
-  },
-  wind: {
-    label: 'Άνεμος',
-    options: [
-      { id: 'kmh', label: 'km/h' },
-      { id: 'ms', label: 'm/s' },
-      { id: 'mph', label: 'mph' },
-      { id: 'kn', label: 'κόμβοι' },
-      { id: 'bft', label: 'Μποφόρ' },
-    ],
-  },
-  precip: {
-    label: 'Υετός',
-    options: [
-      { id: 'mm', label: 'mm' },
-      { id: 'in', label: 'ίντσες' },
-    ],
-  },
-};
+/** Οι επιλογές, με ετικέτες στη γλώσσα της διεπαφής. */
+export function unitOptions() {
+  return {
+    temp: {
+      label: t('w.temp'),
+      options: [
+        { id: 'c', label: '°C' },
+        { id: 'f', label: '°F' },
+      ],
+    },
+    wind: {
+      label: t('w.wind'),
+      options: [
+        { id: 'kmh', label: 'km/h' },
+        { id: 'ms', label: 'm/s' },
+        { id: 'mph', label: 'mph' },
+        { id: 'kn', label: t('unit.knots') },
+        { id: 'bft', label: t('unit.bft') },
+      ],
+    },
+    precip: {
+      label: t('w.precip'),
+      options: [
+        { id: 'mm', label: 'mm' },
+        { id: 'in', label: t('unit.inches') },
+      ],
+    },
+  };
+}
 
 const METRIC = { temp: 'c', wind: 'kmh', precip: 'mm' };
 const IMPERIAL = { temp: 'f', wind: 'mph', precip: 'in' };
@@ -39,7 +44,7 @@ function defaults() {
   return lang === 'en-us' ? { ...IMPERIAL } : { ...METRIC };
 }
 
-const isValid = (type, id) => UNIT_OPTIONS[type]?.options.some((o) => o.id === id);
+const isValid = (type, id) => unitOptions()[type]?.options.some((o) => o.id === id);
 
 export function loadUnits() {
   const units = defaults();
@@ -71,7 +76,7 @@ export function beaufort(kmh) {
 }
 
 const num = (v, digits = 0) =>
-  v.toLocaleString('el-GR', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  v.toLocaleString(locale(), { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
 /** Μορφοποιεί μια τιμή σε μετρικές μονάδες σύμφωνα με τις επιλογές του χρήστη. */
 export function formatMeasure(type, value, units) {
@@ -82,8 +87,8 @@ export function formatMeasure(type, value, units) {
       switch (units.wind) {
         case 'ms': return `${num(value / 3.6, 1)} m/s`;
         case 'mph': return `${num(value / 1.609344)} mph`;
-        case 'kn': return `${num(value / 1.852)} κόμβοι`;
-        case 'bft': return `${beaufort(value)} Μποφόρ`;
+        case 'kn': return `${num(value / 1.852)} ${t('unit.knots')}`;
+        case 'bft': return `${beaufort(value)} ${t('unit.bft')}`;
         default: return `${num(value)} km/h`;
       }
     case 'precip':

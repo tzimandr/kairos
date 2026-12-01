@@ -18,22 +18,29 @@
     <header class="top">
       <div class="brand">
         <h1>Kairos</h1>
-        <p class="tagline">Η πόλη ως μουσική: ο καιρός της, παιγμένος ζωντανά</p>
+        <p class="tagline" data-i18n="tagline">Η πόλη ως μουσική: ο καιρός της, παιγμένος ζωντανά</p>
       </div>
 
+      <div class="top-right">
       <form id="search" class="search" role="search" autocomplete="off">
-        <label class="visually-hidden" for="q">Αναζήτηση πόλης</label>
+        <label class="visually-hidden" for="q" data-i18n="search.label">Αναζήτηση πόλης</label>
         <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>
-        <input id="q" type="search" placeholder="Γράψε μια πόλη…" aria-controls="results" aria-expanded="false" />
+        <input id="q" type="search" placeholder="Γράψε μια πόλη…" data-i18n-placeholder="search.placeholder" aria-controls="results" aria-expanded="false" />
         <ul id="results" class="results" role="listbox" hidden></ul>
       </form>
+
+      <div class="lang" role="group" aria-label="Γλώσσα" data-i18n-aria="lang.label">
+        <button type="button" data-lang="el" lang="el" aria-label="Ελληνικά" aria-pressed="false">ΕΛ</button>
+        <button type="button" data-lang="en" lang="en" aria-label="English" aria-pressed="false">EN</button>
+      </div>
+      </div>
     </header>
 
-    <nav id="presets" class="presets" aria-label="Αγαπημένες πόλεις"></nav>
+    <nav id="presets" class="presets" aria-label="Αγαπημένες πόλεις" data-i18n-aria="favs.label"></nav>
 
     <section class="city" aria-live="polite">
       <div class="city-title">
-        <h2 id="cityName">Φόρτωση…</h2>
+        <h2 id="cityName" data-i18n="loading">Φόρτωση…</h2>
         <button id="fav" class="fav" type="button" aria-pressed="false" hidden>☆</button>
       </div>
       <p id="cityMeta" class="meta"></p>
@@ -42,26 +49,26 @@
 
     <aside class="side">
     <section class="panel mapping-panel" aria-labelledby="mapTitle">
-      <h3 id="mapTitle">Τι ακούς</h3>
+      <h3 id="mapTitle" data-i18n="panel.title">Τι ακούς</h3>
       <ul id="mapping" class="mapping"></ul>
       <details class="units">
-        <summary>Μονάδες μέτρησης</summary>
+        <summary data-i18n="units.title">Μονάδες μέτρησης</summary>
         <div id="unitPicker" class="unit-picker"></div>
       </details>
     </section>
 
     <section id="custom" class="panel custom" hidden aria-labelledby="customTitle">
-      <h3 id="customTitle">Φτιάξε δικό σου καιρό</h3>
+      <h3 id="customTitle" data-i18n="custom.title">Φτιάξε δικό σου καιρό</h3>
       <div class="sliders">
-        <label>Θερμοκρασία <output id="o-temp"></output><input id="c-temp" type="range" min="-15" max="40" step="1" value="18" /></label>
-        <label>Άνεμος <output id="o-wind"></output><input id="c-wind" type="range" min="0" max="80" step="1" value="12" /></label>
-        <label>Υγρασία <output id="o-humidity"></output><input id="c-humidity" type="range" min="0" max="100" step="1" value="60" /></label>
-        <label>Νέφωση <output id="o-cloud"></output><input id="c-cloud" type="range" min="0" max="100" step="1" value="30" /></label>
-        <label>Υετός <output id="o-precip"></output><input id="c-precip" type="range" min="0" max="5" step="0.1" value="0" /></label>
+        <label><span data-i18n="w.temp">Θερμοκρασία</span> <output id="o-temp"></output><input id="c-temp" type="range" min="-15" max="40" step="1" value="18" /></label>
+        <label><span data-i18n="w.wind">Άνεμος</span> <output id="o-wind"></output><input id="c-wind" type="range" min="0" max="80" step="1" value="12" /></label>
+        <label><span data-i18n="w.humidity">Υγρασία</span> <output id="o-humidity"></output><input id="c-humidity" type="range" min="0" max="100" step="1" value="60" /></label>
+        <label><span data-i18n="w.cloud">Νέφωση</span> <output id="o-cloud"></output><input id="c-cloud" type="range" min="0" max="100" step="1" value="30" /></label>
+        <label><span data-i18n="w.precip">Υετός</span> <output id="o-precip"></output><input id="c-precip" type="range" min="0" max="5" step="0.1" value="0" /></label>
       </div>
       <div class="toggles">
-        <label class="check"><input id="c-snow" type="checkbox" /> Χιόνι αντί για βροχή</label>
-        <label class="check"><input id="c-night" type="checkbox" /> Νύχτα</label>
+        <label class="check"><input id="c-snow" type="checkbox" /> <span data-i18n="custom.snow">Χιόνι αντί για βροχή</span></label>
+        <label class="check"><input id="c-night" type="checkbox" /> <span data-i18n="custom.night">Νύχτα</span></label>
       </div>
     </section>
     </aside>
@@ -73,16 +80,16 @@
         <span id="playLabel">Άκου την πόλη</span>
       </button>
       <label class="volume">
-        <span>Ένταση</span>
+        <span data-i18n="volume">Ένταση</span>
         <input id="vol" type="range" min="0" max="1" step="0.01" value="0.8" />
       </label>
       <label class="volume">
-        <span>Ατμόσφαιρα</span>
+        <span data-i18n="ambience">Ατμόσφαιρα</span>
         <input id="amb" type="range" min="0" max="1" step="0.01" value="0.5" aria-describedby="ambHint" />
-        <span id="ambHint" class="visually-hidden">Πόσο ακούγονται άνεμος και βροχή</span>
+        <span id="ambHint" class="visually-hidden" data-i18n="ambience.hint">Πόσο ακούγονται άνεμος και βροχή</span>
       </label>
-      <button id="customToggle" class="ghost" type="button" aria-expanded="false" aria-controls="custom">Δικός σου καιρός</button>
-      <p class="credit">Καιρός: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></p>
+      <button id="customToggle" class="ghost" type="button" aria-expanded="false" aria-controls="custom" data-i18n="custom.toggle">Δικός σου καιρός</button>
+      <p class="credit"><span data-i18n="credit">Καιρός:</span> <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></p>
     </footer>
   </div>
 

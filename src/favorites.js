@@ -1,7 +1,7 @@
 // Οι πόλεις στο πάνω μέρος της σελίδας. Ο χρήστης προσθέτει (☆ δίπλα στο όνομα
 // της πόλης), αφαιρεί και αλλάζει σειρά. Αποθηκεύονται στον browser.
 
-import { PRESETS } from './weather.js';
+import { PRESETS, withTranslations } from './weather.js';
 
 const KEY = 'poli-mousiki:favorites';
 const MAX = 12;
@@ -15,7 +15,7 @@ const valid = (c) =>
 export function loadFavorites() {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY));
-    if (Array.isArray(saved)) return saved.filter(valid).slice(0, MAX);
+    if (Array.isArray(saved)) return saved.filter(valid).slice(0, MAX).map(withTranslations);
   } catch {
     /* χρήση προεπιλογών */
   }
@@ -37,8 +37,8 @@ export const isFavorite = (list, city) => !!city && list.some((c) => cityKey(c) 
 export function toggleFavorite(list, city) {
   if (isFavorite(list, city)) return list.filter((c) => cityKey(c) !== cityKey(city));
   if (list.length >= MAX) return list;
-  const { name, country = '', region = '', lat, lon } = city;
-  return [...list, { name, country, region, lat, lon }];
+  const { name, country = '', region = '', names, countries, lat, lon } = city;
+  return [...list, { name, country, region, names, countries, lat, lon }];
 }
 
 export function moveFavorite(list, index, delta) {

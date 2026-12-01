@@ -1,17 +1,18 @@
 // Πώς ο καιρός γίνεται μουσική. Όλες οι αντιστοιχίσεις είναι εδώ,
 // ώστε να τις αλλάζεις από ένα σημείο.
 
-// Οι αρχαίοι ελληνικοί τρόποι, από τον πιο σκοτεινό στον πιο φωτεινό.
-export const MODES = [
-  { name: 'Φρύγιος', steps: [0, 1, 3, 5, 7, 8, 10] },
-  { name: 'Αιολικός', steps: [0, 2, 3, 5, 7, 8, 10] },
-  { name: 'Δώριος', steps: [0, 2, 3, 5, 7, 9, 10] },
-  { name: 'Μιξολύδιος', steps: [0, 2, 4, 5, 7, 9, 10] },
-  { name: 'Ιωνικός', steps: [0, 2, 4, 5, 7, 9, 11] },
-  { name: 'Λύδιος', steps: [0, 2, 4, 6, 7, 9, 11] },
-];
+import { t, locale } from './i18n.js';
 
-const NOTE_NAMES = ['Ντο', 'Ντο♯', 'Ρε', 'Μι♭', 'Μι', 'Φα', 'Φα♯', 'Σολ', 'Λα♭', 'Λα', 'Σι♭', 'Σι'];
+// Οι αρχαίοι ελληνικοί τρόποι, από τον πιο σκοτεινό στον πιο φωτεινό.
+// Τα ονόματά τους (και των νοτών) βρίσκονται στο i18n.js.
+export const MODES = [
+  { steps: [0, 1, 3, 5, 7, 8, 10] }, // Φρύγιος
+  { steps: [0, 2, 3, 5, 7, 8, 10] }, // Αιολικός
+  { steps: [0, 2, 3, 5, 7, 9, 10] }, // Δώριος
+  { steps: [0, 2, 4, 5, 7, 9, 10] }, // Μιξολύδιος
+  { steps: [0, 2, 4, 5, 7, 9, 11] }, // Ιωνικός
+  { steps: [0, 2, 4, 6, 7, 9, 11] }, // Λύδιος
+];
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const norm = (v, lo, hi) => clamp((v - lo) / (hi - lo), 0, 1);
@@ -51,34 +52,34 @@ export function weatherToMusic(w) {
 
   const explain = [
     {
-      label: 'Θερμοκρασία',
+      label: t('w.temp'),
       measure: ['temp', round1(w.temp)],
-      effect: `${mode.name} τρόπος σε ${NOTE_NAMES[root % 12]}`,
+      effect: t('fx.mode', { mode: t('modes')[modeIndex], note: t('notes')[root % 12] }),
     },
     {
-      label: 'Άνεμος',
+      label: t('w.wind'),
       measure: ['wind', w.wind],
-      effect: `${bpm} BPM${wind > 0.4 ? ', ριπές θορύβου' : ''}`,
+      effect: t('fx.bpm', { bpm }) + (wind > 0.4 ? t('fx.gusts') : ''),
     },
     {
-      label: 'Υγρασία',
+      label: t('w.humidity'),
       measure: ['percent', Math.round(w.humidity)],
-      effect: `Αντήχηση ${round1(reverbDecay).toLocaleString('el-GR')} δευτ.`,
+      effect: t('fx.reverb', { sec: round1(reverbDecay).toLocaleString(locale()) }),
     },
     {
-      label: 'Νέφωση',
+      label: t('w.cloud'),
       measure: ['percent', Math.round(w.cloud)],
-      effect: cloud < 0.3 ? 'Λαμπερός, ανοιχτός ήχος' : cloud < 0.7 ? 'Μισοσκότεινος ήχος' : 'Θαμπός, βελούδινος ήχος',
+      effect: t(cloud < 0.3 ? 'fx.bright' : cloud < 0.7 ? 'fx.half' : 'fx.dull'),
     },
     {
-      label: 'Υετός',
+      label: t('w.precip'),
       measure: ['precip', w.precip],
-      effect: kind === 'snow' ? 'Χιονονιφάδες στα ψηλά' : kind === 'rain' ? 'Σταγόνες στα κρουστά' : 'Χωρίς κρουστά',
+      effect: t(kind === 'snow' ? 'fx.snow' : kind === 'rain' ? 'fx.rain' : 'fx.dry'),
     },
     {
-      label: night ? 'Νύχτα' : 'Μέρα',
+      label: t(night ? 'w.night' : 'w.day'),
       value: night ? '☾' : '☀',
-      effect: night ? 'Πιο αργά, βαθύ drone στο μπάσο' : 'Ζωηρή μελωδία',
+      effect: t(night ? 'fx.night' : 'fx.day'),
     },
   ];
 
